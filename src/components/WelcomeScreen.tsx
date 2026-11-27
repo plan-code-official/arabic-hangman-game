@@ -7,7 +7,7 @@ import startButtonImg from '../assets/start_transparent.png';
 import goldCoinImg from '../assets/daddcoin.webp';
 import exitButtonImg from '../assets/Exit1.png';
 import ErrorScreen from './ErrorScreen/ErrorScreen';
-const backgroundImg = '/BG.jpeg';
+import backgroundImg from '../assets/BG.jpeg';
 
 interface WelcomeScreenProps {
   totalQuestions: number;

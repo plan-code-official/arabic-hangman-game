@@ -22,8 +22,7 @@ import part3 from '../assets/3m.webp';
 import part4 from '../assets/4m.webp';
 import part5 from '../assets/5m.webp';
 import part6 from '../assets/6m.webp';
-
-const bgImage = '/BG.jpeg';
+import bgImage from '../assets/BG.jpeg';
 
 let isPreloaded = false;
 
@@ -70,8 +69,8 @@ export const preloadGameAssets = (): void => {
   if (isPreloaded || typeof window === 'undefined') return;
   isPreloaded = true;
 
-  const imagesToPreload = [
-    // 1. Welcome Screen
+  // Stage 1: Welcome & immediate gameplay monster parts
+  const priorityImages = [
     bgImage,
     questionCoinImg,
     questionNumberBg,
@@ -79,16 +78,6 @@ export const preloadGameAssets = (): void => {
     startButtonImg,
     goldCoinImg,
     exitButtonImg,
-
-    // 2. Celebration
-    celebrationRobots,
-
-    // 3. Results Panel
-    panelArt,
-    celebrationTitle,
-    retryButtonImage,
-
-    // 4. Monster Parts
     part1,
     part2,
     part3,
@@ -97,14 +86,24 @@ export const preloadGameAssets = (): void => {
     part6,
   ];
 
-  imagesToPreload.forEach((src) => {
-    if (src) {
-      preloadImage(src);
-    }
+  priorityImages.forEach((src) => {
+    if (src) preloadImage(src);
   });
 
-  if (fireworksSoundUrl) {
-    preloadAudio(fireworksSoundUrl);
+  // Stage 2: Defer Celebration & Results Panel assets to browser idle time
+  const preloadEndScreen = () => {
+    [celebrationRobots, panelArt, celebrationTitle, retryButtonImage].forEach((src) => {
+      if (src) preloadImage(src);
+    });
+    if (fireworksSoundUrl) {
+      preloadAudio(fireworksSoundUrl);
+    }
+  };
+
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(preloadEndScreen, { timeout: 2000 });
+  } else {
+    setTimeout(preloadEndScreen, 1000);
   }
 };
 

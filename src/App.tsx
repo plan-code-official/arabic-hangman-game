@@ -25,10 +25,10 @@ import WelcomeScreen from './components/WelcomeScreen';
 import ErrorScreen from './components/ErrorScreen/ErrorScreen';
 import Celebration from './components/CelebrationWrapper';
 import ResultsPanel from './ResultsPanel/ResultsPanel';
-import { preloadGameAssets, preloadAudio } from './utils/preloadAssets';
+import { preloadGameAssets, preloadAudio, preloadImage } from './utils/preloadAssets';
 
 import { Volume2, VolumeX, RotateCcw, Loader2, AlertCircle, Play, Sparkles, Maximize2 } from 'lucide-react';
-const bgImage = '/BG.jpeg';
+import bgImage from './assets/BG.jpeg';
 import exitIcon from './assets/ExitButton.svg';
 import daddcoinImg from './assets/daddcoin.webp';
 const MAX_ATTEMPTS = 6;
@@ -328,13 +328,23 @@ export const App: React.FC = () => {
       setApiQuestions(fetchedQuestions);
       setLessonTitle(questionsRes.data.lessonName || 'تحدي الكلمات');
 
-      // Preload question audio assets upfront non-blockingly
-      fetchedQuestions.forEach((q) => {
-        const item = mapApiQuestionToWordItem(q);
-        if (item.audioUrl) {
-          preloadAudio(item.audioUrl);
+      // Progressive preload: first 2 questions immediately, rest in idle time
+      const preloadQuestionItems = (list: ApiQuestion[]) => {
+        list.forEach((q) => {
+          const item = mapApiQuestionToWordItem(q);
+          if (item.audioUrl) preloadAudio(item.audioUrl);
+          if (item.imageUrl) preloadImage(item.imageUrl);
+        });
+      };
+      preloadQuestionItems(fetchedQuestions.slice(0, 2));
+      if (fetchedQuestions.length > 2) {
+        const rest = fetchedQuestions.slice(2);
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(() => preloadQuestionItems(rest), { timeout: 2500 });
+        } else {
+          setTimeout(() => preloadQuestionItems(rest), 1200);
         }
-      });
+      }
 
       // B. Start Game Session (Called once when session begins)
       const sessionRes = await startGameSession(lessonId, token);
@@ -391,10 +401,11 @@ export const App: React.FC = () => {
     questionStartTimeRef.current = Date.now();
   }, [activeDemoWordsPool]);
 
-  // Preload Welcome Screen, Celebration, and Results Panel assets
+  // Staged preload after initial loading finishes
   useEffect(() => {
+    if (isLoading) return;
     preloadGameAssets();
-  }, []);
+  }, [isLoading]);
 
   // Initialize on mount
   useEffect(() => {
@@ -902,7 +913,7 @@ export const App: React.FC = () => {
       />
 
       {/* 2. Main Game UI Layer */}
-      <div className="relative z-10 w-full h-full max-h-[100dvh] flex flex-col justify-between p-1 sm:p-2 md:p-3 overflow-hidden">
+      <div className="hangman-gameplay-screen relative z-10 w-full h-full max-h-[100dvh] flex flex-col justify-between p-1 sm:p-2 md:p-3 overflow-hidden">
 
         {/* TOP BAR: Glassy Header */}
         <header dir="rtl" className="w-full max-w-5xl mx-auto flex flex-col items-center pt-0.5 sm:pt-1 px-1 sm:px-4 shrink-0">
