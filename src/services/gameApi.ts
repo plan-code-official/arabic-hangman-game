@@ -66,7 +66,8 @@ export interface CompleteSessionApiResponse {
   message?: string;
 }
 
-const BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1`;
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://api.medinaty.com/api/v1').trim().replace(/\/+$/, '');
+const BASE_URL = RAW_API_BASE.endsWith('/api/v1') ? RAW_API_BASE : `${RAW_API_BASE}/api/v1`;
 const GAME_ID = 11;
 
 let latestToken: string | null = null;
